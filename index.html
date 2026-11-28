@@ -614,6 +614,13 @@ function render(){
   const focusAcct = document.activeElement && document.activeElement.id==='acctIn';
   const pos = focusAcct ? document.activeElement.selectionStart : null;
   app.innerHTML = f() + (S.modal?`<div class="modal-dim"></div><div class="modal"><div class="mt">${S.modal.t}</div><p class="ms">${S.modal.s}</p><button class="cta" onclick="S.modal=null;render()">확인</button></div>`:'');
+  // 같은 화면·시트·안내창을 다시 그릴 때는 등장 효과를 끈다 (금액 입력 등에서 번쩍임 방지)
+  const v={scr:S.screen,sheet:S.sheet,modal:!!S.modal}, L=render.last||{};
+  const still=sel=>app.querySelectorAll(sel).forEach(e=>e.style.animation='none');
+  if(v.scr===L.scr) still('.scr');
+  if(v.sheet===L.sheet) still('.dim,.sheet');
+  if(v.modal===L.modal) still('.modal-dim,.modal');
+  render.last=v;
   if(focusAcct){const el=document.getElementById('acctIn'); if(el){el.focus(); el.setSelectionRange(pos,pos);}}
   renderPanel(); tickHold();
 }
