@@ -1,541 +1,758 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>송금 이어가기 · 시연</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<title>송금 개선 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
-:root {
-  --brand: #00857C; --brand-deep: #006A63; --brand-soft: #E2F2EF; --on-brand: #FFFFFF;
-  --ink: #18211F; --muted: #5A6865; --faint: #8A9794;
-  --line: #E2E8E6; --bg: #F3F6F5; --surface: #FFFFFF;
-  --warn: #A24A12; --warn-soft: #FCEFE4; --danger: #B8302A; --danger-soft: #FCEBEA;
-  --scale: 1;
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  color-scheme: light;
+:root{
+  --brand:#00A38C; --brand-d:#008A76; --brand-bg:#E6F6F3;
+  --ink:#1B1D21; --ink2:#4E5560; --ink3:#8B929C; --line:#E5E8EB; --fill:#F2F4F6;
+  --danger:#E5484D; --danger-bg:#FDECEC; --warn:#C27C00; --warn-bg:#FFF6E0;
+  --sheet:#33354A; --new:#7B5CFF; --new-bg:#F1EDFF;
+  --bg:#EEF1F4; --card:#fff;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --brand: #3DBFB2; --brand-deep: #6FD3C8; --brand-soft: #173A37; --on-brand: #06201D;
-  --ink: #E8EFED; --muted: #A6B4B1; --faint: #7D8B88;
-  --line: #2B3634; --bg: #0F1514; --surface: #182120;
-  --warn: #F2A86B; --warn-soft: #3A2718; --danger: #F08A84; --danger-soft: #3B1E1C;
-  color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --brand: #3DBFB2; --brand-deep: #6FD3C8; --brand-soft: #173A37; --on-brand: #06201D;
-  --ink: #E8EFED; --muted: #A6B4B1; --faint: #7D8B88;
-  --line: #2B3634; --bg: #0F1514; --surface: #182120;
-  --warn: #F2A86B; --warn-soft: #3A2718; --danger: #F08A84; --danger-soft: #3B1E1C;
-  color-scheme: dark; }
-:root.big { --scale: 1.2; }
-html { font-size: calc(16px * var(--scale)); scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
-*, *::before, *::after { box-sizing: border-box; }
-body {
-  margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
-  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; word-break: keep-all;
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit}
+
+/* ---------- layout ---------- */
+.layout{display:flex;gap:40px;justify-content:center;align-items:flex-start;min-height:100%;padding:32px 24px}
+.stage{flex:0 0 auto;position:sticky;top:32px}
+.phone{width:390px;height:844px;background:#fff;border-radius:44px;box-shadow:0 0 0 10px #1c1d22,0 30px 60px rgba(0,0,0,.25);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.panel{flex:0 1 420px;min-width:300px;display:flex;flex-direction:column;gap:16px}
+.fab{display:none}
+
+@media (max-width:899px){
+  body{background:#fff}
+  .layout{display:block;padding:0}
+  .stage{position:static}
+  .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+  .panel{position:fixed;inset:auto 0 0 0;max-height:82dvh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:20px 16px 32px;z-index:50;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 40px rgba(0,0,0,.2);min-width:0}
+  .panel.open{transform:none}
+  .fab{display:flex;position:fixed;right:12px;top:58%;z-index:40;background:var(--new);color:#fff;border-radius:999px;padding:8px 11px;font-size:12px;opacity:.92;font-weight:700;box-shadow:0 6px 16px rgba(123,92,255,.4);align-items:center;gap:6px}
+  .dim-panel{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:45;display:none}
+  .dim-panel.open{display:block}
 }
-button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.app { max-width: 440px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
-@media (min-width: 520px) { body { background: var(--line); } .app { box-shadow: 0 0 0 1px var(--line); } }
 
-/* 머리 */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: .5rem;
-  padding: .75rem 1rem; background: var(--bg); }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.top h1 { flex: 1; margin: 0; font-size: 1.125rem; font-weight: 700; }
-.icon-btn { width: 2.75rem; height: 2.75rem; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
-.icon-btn:disabled { visibility: hidden; }
-.size-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: .35rem .8rem; font-size: .875rem; font-weight: 600; min-height: 2.25rem; }
-.size-btn[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-deep); }
+/* ---------- panel ---------- */
+.pcard{background:var(--card);border-radius:16px;padding:18px 18px}
+.pcard h2{font-size:15px;margin-bottom:10px}
+.pcard h1{font-size:19px;line-height:1.35}
+.pcard .sub{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.5}
+.ctrl{margin-top:12px}
+.ctrl label.t{display:block;font-size:12px;color:var(--ink3);margin-bottom:6px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-size:13px;padding:7px 10px;border-radius:8px;background:var(--fill);color:var(--ink2)}
+.seg button.on{background:var(--ink);color:#fff}
+.mode button.on.tobe{background:var(--brand)}
+.steps{display:flex;gap:6px;margin-top:4px}
+.steps div{flex:1;font-size:12px;padding:8px 6px;border-radius:8px;background:var(--fill);color:var(--ink3);text-align:center;font-weight:600}
+.steps div.on{background:var(--brand-bg);color:var(--brand-d)}
+.notes{list-style:none;display:flex;flex-direction:column;gap:10px}
+.notes li{font-size:13px;line-height:1.5;color:var(--ink2);padding-left:12px;border-left:3px solid var(--new)}
+.notes li b{color:var(--ink)}
+.notes li.asis{border-left-color:var(--ink3)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--new-bg);color:var(--new);margin-right:4px;vertical-align:1px}
+.disc{font-size:11.5px;color:var(--ink3);line-height:1.5}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:12px;cursor:pointer}
+.toggle input{width:16px;height:16px;accent-color:var(--new)}
 
-.steps { display: flex; gap: .375rem; padding: 0 1rem .75rem; }
-.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
-.steps i.on { background: var(--brand); }
+/* ---------- phone chrome ---------- */
+.status{height:47px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 34px;font-weight:600;font-size:15px}
+.status .ic{display:flex;gap:6px;align-items:center}
+.batt{font-size:11px;background:var(--ink);color:#fff;border-radius:4px;padding:0 4px;font-weight:700}
+@media (max-width:899px){.status{display:none}}
+#app{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.scr{flex:1;display:flex;flex-direction:column;overflow:hidden;animation:fade .2s}
+@keyframes fade{from{opacity:.4;transform:translateX(8px)}to{opacity:1;transform:none}}
+.body{flex:1;overflow-y:auto;padding:0 20px 20px}
+.top{height:52px;flex:0 0 auto;display:grid;grid-template-columns:60px 1fr 90px;align-items:center;padding:0 12px}
+.top .ttl{text-align:center;font-size:17px;font-weight:600}
+.top .r{text-align:right;font-size:14px;color:var(--ink2)}
+.top .l{display:flex}
+.iconbtn{width:40px;height:40px;display:grid;place-items:center;border-radius:10px}
+.iconbtn:active{background:var(--fill)}
+.foot{padding:12px 20px 20px;flex:0 0 auto}
+.cta{width:100%;height:56px;border-radius:14px;background:var(--brand);color:#fff;font-size:17px;font-weight:600}
+.cta:disabled{background:#C9CDD2}
+.cta.ghost{background:var(--fill);color:var(--ink)}
+.cta.danger{background:var(--danger)}
+.cta+.cta{margin-top:8px}
+.txtbtn{display:block;margin:12px auto 0;font-size:14px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
 
-main { flex: 1; padding: 0 1rem 8rem; }
-main.two { padding-bottom: 12rem; }
-.cta-bar[hidden] { display: none; }
-.view[hidden] { display: none; }
-h2.q { font-size: 1.5rem; line-height: 1.35; margin: .5rem 0 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
-.label { font-size: .875rem; color: var(--muted); font-weight: 600; margin: 0 0 .5rem; }
-.block { background: var(--surface); border-radius: 18px; padding: 1.125rem; margin-bottom: .875rem; }
+/* new-highlight */
+.nw{position:relative}
+body.hl .nw{outline:2px dashed var(--new);outline-offset:3px;border-radius:12px}
+body.hl .nw::after{content:attr(data-req);position:absolute;top:-10px;right:6px;background:var(--new);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;z-index:3;letter-spacing:.2px}
 
-/* 내 계좌 */
-.from { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
-.from .name { font-weight: 600; }
-.from .bal { color: var(--muted); font-size: .9375rem; }
+/* ---------- screen: recipient ---------- */
+.h1{font-size:24px;font-weight:700;line-height:1.35;letter-spacing:-.3px}
+.h1row{display:flex;justify-content:space-between;align-items:center;margin:14px 0 18px}
+.inputbox{display:flex;align-items:center;justify-content:space-between;border:1px solid #CDD1D6;border-radius:14px;height:58px;padding:0 16px;color:var(--ink3);font-size:17px;width:100%}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:22px -20px 0;padding:0 24px}
+.tabs button{padding:12px 0;font-size:16px;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.tabs .contact{margin-left:auto;display:flex;align-items:center;gap:4px;color:var(--ink2)}
+.pill{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-top:20px}
+.pill button{flex:1;height:38px;border-radius:10px;font-size:15px;color:var(--ink2)}
+.pill button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.edit{text-align:right;margin-top:14px;font-size:14px;color:var(--ink2);text-decoration:underline;text-underline-offset:4px}
+.list{list-style:none;margin-top:6px}
+.list li button{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;padding:14px 0}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;flex:0 0 auto}
+.list .nm{font-size:17px;font-weight:600}
+.list .nm span{color:var(--ink3);font-weight:400}
+.list .ac{font-size:15px;color:var(--ink2);margin-top:3px}
+.list .amt{font-size:16px;font-weight:700;margin-top:2px}
+.badge-new{font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 
-/* 자주 보내는 분 */
-.freq { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; margin-bottom: 1rem; scrollbar-width: none; }
-.freq button { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: .6rem .9rem; text-align: left; min-height: 2.75rem; }
-.freq b { display: block; font-size: .9375rem; }
-.freq span { font-size: .8125rem; color: var(--muted); }
+/* direct input */
+.field{margin-top:18px}
+.field .lb{font-size:14px;color:var(--ink2);margin-bottom:8px;font-weight:600}
+.banks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.banks button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;background:var(--fill);font-size:12.5px;color:var(--ink2)}
+.banks button.on{background:var(--brand-bg);color:var(--brand-d);outline:1.5px solid var(--brand)}
+.banks .logo{width:30px;height:30px;border-radius:9px;font-size:11px}
+.acct{width:100%;height:58px;border:1px solid #CDD1D6;border-radius:14px;padding:0 16px;font-size:19px;letter-spacing:.5px;outline:none}
+.acct:focus{border-color:var(--brand)}
+.ex{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ex button{font-size:12px;padding:5px 9px;border-radius:999px;border:1px dashed var(--ink3);color:var(--ink2)}
 
-.field { display: flex; gap: .5rem; }
-.field select, .field input, .amount-input input {
-  border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: .8rem .9rem; min-height: 3.25rem; }
-.field select { flex: none; width: 7.5rem; }
-.field input { flex: 1; min-width: 0; letter-spacing: .02em; }
-.field input:focus, .field select:focus, .amount-input input:focus { outline: none; border-color: var(--brand); }
-.demo { margin-top: .625rem; display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; font-size: .8125rem; color: var(--faint); }
-.demo button { border: 1px dashed var(--faint); background: none; border-radius: 999px; padding: .25rem .65rem; color: var(--muted); font-size: .8125rem; min-height: 2rem; }
+.check{margin-top:20px;border-radius:16px;padding:16px;background:var(--fill)}
+.check .row{display:flex;justify-content:space-between;align-items:center;font-size:15px;padding:4px 0}
+.check .row .k{color:var(--ink2)}
+.check .row .v{font-weight:600}
+.okchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--brand-d);background:var(--brand-bg);padding:3px 8px;border-radius:999px}
+.badchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--danger);background:var(--danger-bg);padding:3px 8px;border-radius:999px}
+.note{font-size:13px;color:var(--ink2);line-height:1.55;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.alert{margin-top:12px;background:var(--danger-bg);border-radius:14px;padding:14px;font-size:14px;line-height:1.55;color:#8B1B1F}
+.alert b{display:block;font-size:15px;margin-bottom:4px;color:var(--danger)}
+.ack{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13.5px;color:var(--ink2);line-height:1.5}
+.ack input{margin-top:3px;width:18px;height:18px;accent-color:var(--danger);flex:0 0 auto}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-4px}
+@keyframes sp{to{transform:rotate(360deg)}}
 
-/* 받는 분 확인 결과 */
-.who { margin-top: 1rem; border-radius: 14px; padding: 1rem; background: var(--brand-soft); }
-.who.flag { background: var(--danger-soft); }
-.who .row1 { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.who .nm { font-size: 1.25rem; font-weight: 700; }
-.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .15rem .5rem; border-radius: 6px; background: var(--surface); color: var(--brand-deep); }
-.who.flag .tag { color: var(--danger); }
-.who .acct { color: var(--muted); font-size: .9375rem; margin-top: .125rem; }
-.check { display: flex; gap: .5rem; align-items: flex-start; margin-top: .75rem; font-weight: 600; }
-.check svg { flex: none; margin-top: .15rem; }
-.who .note { margin: .5rem 0 0; font-size: .875rem; color: var(--muted); }
-.who.flag .check { color: var(--danger); }
-.flag-actions { display: grid; gap: .5rem; margin-top: .875rem; }
-.loading { display: flex; align-items: center; gap: .5rem; color: var(--muted); margin-top: 1rem; font-size: .9375rem; }
-.spin { width: 1rem; height: 1rem; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* ---------- amount ---------- */
+.to{margin-top:8px}
+.to .n{font-size:17px;font-weight:700}
+.to .a{font-size:16px;color:var(--ink2);margin-top:4px}
+.firstchip{margin-top:10px;display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--brand-d);background:var(--brand-bg);padding:5px 10px;border-radius:999px}
+.amtwrap{text-align:center;margin:44px 0 0;min-height:110px}
+.amtwrap .ph{font-size:32px;font-weight:700;color:#A6ADB5}
+.amtwrap .big{font-size:42px;font-weight:800;letter-spacing:-.5px;cursor:text}
+.amtwrap .kor{font-size:15px;color:var(--ink3);margin-top:6px}
+.amtwrap .err{font-size:14px;color:var(--danger);margin-top:6px;font-weight:600}
+.limit{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--ink2);background:var(--fill);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.limit b{color:var(--ink)}
+.limit.over{background:var(--danger-bg);color:#8B1B1F}
+.limit.over b{color:var(--danger)}
+.alt{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:13.5px;color:var(--ink2);line-height:1.5}
+.alt .ttl{font-weight:700;color:var(--ink);margin-bottom:6px;font-size:14px}
+.alt button{display:flex;justify-content:space-between;width:100%;padding:8px 0;font-size:14px;color:var(--ink);border-top:1px solid var(--line)}
+.alt button:first-of-type{border-top:0}
+.from{display:flex;justify-content:space-between;align-items:center;border:1px solid #CDD1D6;border-radius:14px;padding:14px 16px}
+.from .b{font-size:14px;color:var(--ink2)}
+.from .m{font-size:17px;font-weight:700;margin-top:4px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.quick button{height:40px;border-radius:10px;background:var(--fill);font-size:14px;color:var(--ink2)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}
+.pad button{height:58px;font-size:24px}
+.pad button:active{background:var(--fill);border-radius:12px}
+.pad .done{font-size:18px;font-weight:600}
+.memo{margin-top:20px}
+.memo .lb{font-size:15px;font-weight:700;margin-bottom:8px}
+.memo .box{display:flex;justify-content:space-between;align-items:center;border:1px solid #CDD1D6;border-radius:14px;height:56px;padding:0 16px;font-size:17px;margin-bottom:16px}
+.memo .box input{border:0;outline:0;flex:1;font-size:17px;background:transparent}
 
-/* 금액 */
-.limit { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; margin-bottom: .625rem; }
-.limit strong { font-size: 1.375rem; font-weight: 800; }
-.limit span { font-size: .8125rem; color: var(--muted); text-align: right; }
-.amount-input { position: relative; }
-.amount-input input { width: 100%; font-size: 1.5rem; font-weight: 700; padding-right: 2.5rem; text-align: right; }
-.amount-input .won { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--muted); }
-.quick { display: flex; gap: .375rem; margin-top: .5rem; }
-.quick button { flex: 1; border: 0; background: var(--bg); border-radius: 10px; padding: .55rem 0; font-size: .875rem; font-weight: 600; min-height: 2.5rem; }
-.over { margin-top: .875rem; border-radius: 14px; background: var(--warn-soft); padding: 1rem; }
-.over h3 { margin: 0 0 .25rem; font-size: 1rem; color: var(--warn); }
-.over p { margin: 0 0 .75rem; font-size: .875rem; color: var(--muted); }
-.opt { display: flex; gap: .75rem; align-items: flex-start; background: var(--surface); border: 1.5px solid transparent; border-radius: 12px; padding: .8rem .9rem; margin-top: .5rem; cursor: pointer; }
-.opt:has(input:checked) { border-color: var(--brand); }
-.opt input { margin-top: .3rem; accent-color: var(--brand); width: 1.1rem; height: 1.1rem; flex: none; }
-.opt b { display: block; font-size: .9375rem; }
-.opt span { font-size: .8125rem; color: var(--muted); }
-.textlink { background: none; border: 0; padding: .5rem 0 0; color: var(--brand-deep); font-weight: 600; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
-.foot-note { font-size: .75rem; color: var(--faint); text-align: center; margin: 1.5rem 0 0; }
+/* ---------- confirm ---------- */
+.q{font-size:24px;font-weight:700;line-height:1.45;margin-top:14px;letter-spacing:-.3px}
+.q em{font-style:normal;color:var(--brand)}
+.hr{height:1px;background:var(--line);margin:22px 0}
+.kv{display:flex;justify-content:space-between;gap:16px;font-size:16px;padding:7px 0}
+.kv .k{color:var(--ink2);flex:0 0 auto}
+.kv .v{text-align:right;line-height:1.45}
+.kv .v.ok{color:var(--brand-d);font-weight:600;font-size:14px}
+.addbtn{display:flex;align-items:center;gap:6px;margin:0 auto;background:var(--fill);border-radius:10px;padding:8px 14px;font-size:15px;color:var(--ink2)}
 
-/* 아래 버튼 */
-.cta-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 75%, transparent); }
-.cta-bar .inner { max-width: 408px; margin: 0 auto; display: grid; gap: .5rem; }
-.btn { width: 100%; border: 0; border-radius: 14px; min-height: 3.5rem; font-size: 1.0625rem; font-weight: 700; padding: .75rem 1rem; }
-.btn.primary { background: var(--brand); color: var(--on-brand); }
-.btn.primary:disabled { background: var(--line); color: var(--faint); cursor: not-allowed; }
-.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-.btn.danger { background: var(--danger); color: #fff; }
+/* ---------- sheet ---------- */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:10;animation:fadein .2s}
+@keyframes fadein{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sheet);color:#fff;border-radius:24px 24px 0 0;z-index:11;padding:22px 20px 26px;animation:up .25s ease-out;max-height:92%;overflow-y:auto}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet .sh{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:6px}
+.sheet .sh .t{text-align:center;font-size:18px;font-weight:600}
+.sheet .x{width:40px;height:40px;display:grid;place-items:center;color:#fff}
+.dots{display:flex;justify-content:center;gap:14px;margin:30px 0 26px}
+.dots i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;display:block}
+.dots i.f{background:#fff}
+.dots.six i{width:18px;height:18px;gap:10px}
+.spad{display:grid;grid-template-columns:repeat(3,1fr)}
+.spad button{height:62px;font-size:26px;color:#fff}
+.spad button:active{background:rgba(255,255,255,.08);border-radius:12px}
+.bio{text-align:center;padding:30px 0 20px}
+.bio .ring{width:92px;height:92px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;border:3px solid rgba(255,255,255,.25);position:relative}
+.bio .ring.scan::before{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;border-top-color:#5EE3CF;animation:sp 1s linear infinite}
+.bio p{font-size:16px;color:#D5D7E2}
+.fail .ttl{font-size:21px;font-weight:700;margin-top:6px;line-height:1.4}
+.fail .why{margin-top:8px;font-size:14.5px;color:#C9CBD8;line-height:1.55}
+.keep{margin-top:16px;background:rgba(255,255,255,.08);border-radius:14px;padding:14px}
+.keep .h{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#5EE3CF}
+.keep .h span{font-variant-numeric:tabular-nums;color:#fff;font-weight:600;font-size:13px;background:rgba(255,255,255,.12);border-radius:6px;padding:2px 8px}
+.keep .s{font-size:14px;color:#E3E4EC;margin-top:6px}
+.methods{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.methods button{display:flex;justify-content:space-between;align-items:center;width:100%;background:rgba(255,255,255,.1);border-radius:14px;padding:15px 16px;font-size:15.5px;color:#fff;text-align:left}
+.methods button small{display:block;font-size:12px;color:#B7BACB;margin-top:2px}
+.methods button.pri{background:var(--brand)}
+.methods button.pri small{color:#DFF7F2}
+.tip{margin-top:12px;font-size:13px;color:#C9CBD8;line-height:1.5;background:rgba(255,200,80,.12);border-radius:12px;padding:10px 12px}
+.tip b{color:#FFD36E}
+.asis-fail{text-align:center;padding:24px 0 6px}
+.asis-fail p{color:#D5D7E2;margin:10px 0 22px;line-height:1.55}
 
-/* 확인 화면 */
-.sum-row { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
-.sum-row:last-child { border-bottom: 0; }
-.sum-row dt { color: var(--muted); flex: none; }
-.sum-row dd { margin: 0; text-align: right; font-weight: 600; }
-.sum-row dd small { display: block; font-weight: 400; color: var(--muted); font-size: .8125rem; }
-.big-amt { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
-.keep-note { display: flex; gap: .5rem; align-items: center; font-size: .8125rem; color: var(--muted); margin: .25rem 0 0; }
+/* ---------- processing / result ---------- */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px}
+.bigspin{width:48px;height:48px;border:4px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;margin-bottom:20px}
+.res-ic{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;margin:36px auto 18px}
+.res-ic.ok{background:var(--brand)}
+.res-ic.wait{background:var(--warn)}
+.res-ic.no{background:var(--danger)}
+.res-ic.gray{background:#B0B8C1}
+.res-t{font-size:23px;font-weight:700;text-align:center;line-height:1.4}
+.res-s{font-size:15px;color:var(--ink2);text-align:center;margin-top:8px;line-height:1.55}
+.status-row{display:flex;justify-content:center;gap:6px;margin-top:22px}
+.status-row div{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--fill);color:#A6ADB5}
+.status-row div.on.ok{background:var(--brand-bg);color:var(--brand-d)}
+.status-row div.on.wait{background:var(--warn-bg);color:var(--warn)}
+.status-row div.on.no{background:var(--danger-bg);color:var(--danger)}
+.rcard{background:var(--fill);border-radius:16px;padding:14px 16px;margin-top:22px}
+.rcard .kv{font-size:15px}
+.rlinks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rlinks button{height:48px;border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.save{margin-top:12px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--ink2)}
+.save button{color:var(--brand-d);font-weight:700}
 
-/* 시트 */
-.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(10, 20, 18, .45); display: flex; align-items: flex-end; justify-content: center; }
-.scrim[hidden] { display: none; }
-.sheet { width: 100%; max-width: 440px; background: var(--surface); border-radius: 22px 22px 0 0; padding: 1.5rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)); max-height: 92vh; overflow-y: auto; animation: up .22s ease-out; }
-@keyframes up { from { transform: translateY(24px); opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .sheet, .spin { animation: none; } }
-.sheet h3 { font-size: 1.25rem; margin: 0 0 .375rem; line-height: 1.4; }
-.sheet p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9375rem; }
-.finger { display: grid; place-items: center; padding: 1.25rem 0 1.5rem; }
-.finger .ring { width: 6.5rem; height: 6.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); position: relative; }
-.timebar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 0 0 .5rem; }
-.timebar i { display: block; height: 100%; width: 100%; background: var(--brand); transform-origin: left; }
-.timebar.run i { animation: drain 3s linear forwards; }
-@keyframes drain { to { transform: scaleX(0); } }
-.kept { border-radius: 14px; background: var(--bg); padding: .875rem 1rem; margin-bottom: 1rem; }
-.kept b { display: block; }
-.kept span { font-size: .875rem; color: var(--muted); }
-.ways { display: grid; gap: .5rem; margin-bottom: .75rem; }
-.way { display: flex; align-items: center; gap: .875rem; text-align: left; width: 100%; border: 1.5px solid var(--line); background: var(--surface); border-radius: 14px; padding: .875rem 1rem; min-height: 3.75rem; }
-.way.rec { border-color: var(--brand); }
-.way .ic { width: 2.5rem; height: 2.5rem; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
-.way b { display: block; font-size: 1rem; }
-.way span { font-size: .8125rem; color: var(--muted); }
-.way .rec-tag { margin-left: auto; font-size: .75rem; font-weight: 700; color: var(--brand-deep); flex: none; }
-.same-level { font-size: .8125rem; color: var(--muted); display: flex; gap: .375rem; align-items: center; }
-.dots { display: flex; justify-content: center; gap: .875rem; margin: 1.25rem 0 1.5rem; }
-.dots i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--line); }
-.dots i.on { background: var(--brand); }
-.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .375rem; }
-.pad button { border: 0; background: var(--bg); border-radius: 12px; min-height: 3.5rem; font-size: 1.375rem; font-weight: 600; }
-.pad button.fn { font-size: .9375rem; color: var(--muted); background: none; }
+/* modal & toast */
+.modal{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:#fff;border-radius:18px;padding:24px 20px 16px;z-index:21;text-align:center;animation:fadein .15s}
+.modal .mt{font-size:18px;font-weight:700}
+.modal .ms{font-size:15px;color:var(--ink2);margin:10px 0 20px;line-height:1.55}
+.modal .cta{height:50px;font-size:16px}
+.modal-dim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:20}
+.toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(27,29,33,.92);color:#fff;font-size:14px;padding:10px 16px;border-radius:12px;z-index:30;white-space:nowrap;animation:fadein .15s;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 
-/* 결과 */
-.done-hero { text-align: center; padding: 2rem 0 1.25rem; }
-.done-hero .mark { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; margin: 0 auto 1rem; }
-.done-hero h2 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 .5rem; }
-.status { display: inline-flex; align-items: center; gap: .375rem; font-weight: 700; font-size: .875rem; padding: .3rem .75rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); }
-.status.wait { background: var(--warn-soft); color: var(--warn); }
-.done-hero .when { color: var(--muted); font-size: .9375rem; margin-top: .5rem; }
-.add-freq { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.switch { width: 3.25rem; height: 2rem; border-radius: 999px; border: 0; background: var(--line); position: relative; flex: none; }
-.switch::after { content: ""; position: absolute; top: .25rem; left: .25rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; transition: transform .15s; }
-.switch[aria-checked="true"] { background: var(--brand); }
-.switch[aria-checked="true"]::after { transform: translateX(1.25rem); }
-
-.toast { position: fixed; left: 50%; bottom: 6.5rem; transform: translateX(-50%); z-index: 40; background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; font-size: .9375rem; max-width: 90vw; text-align: center; }
-.toast[hidden] { display: none; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* simple (senior) mode */
+body.simple #app{font-size:110%}
+body.simple .list .nm,body.simple .to .n{font-size:20px}
+body.simple .pad button{font-size:28px}
 </style>
 </head>
-<body>
-<div class="app">
-  <header class="top">
-    <button class="icon-btn" id="back" aria-label="이전 화면" disabled>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <h1 id="title">보내기</h1>
-    <button class="size-btn" id="sizeBtn" aria-pressed="false">글씨 크게</button>
-  </header>
-  <div class="steps" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-
-  <main>
-    <!-- 화면 1: 받는 분·금액 -->
-    <section class="view" id="v-send" aria-label="받는 분과 금액">
-      <h2 class="q">누구에게 보낼까요?</h2>
-
-      <div class="block from">
-        <div><div class="label" style="margin:0">출금 계좌</div><div class="name">입출금 통장 ···4821</div></div>
-        <div class="bal">잔액 1,860,000원</div>
-      </div>
-
-      <div class="block">
-        <p class="label">자주 보내는 분</p>
-        <div class="freq">
-          <button data-stay="자주 보내는 분은 기존 흐름 그대로예요. 시연은 새 계좌로 진행해요."><b>엄마</b><span>한빛은행</span></button>
-          <button data-stay="자주 보내는 분은 기존 흐름 그대로예요. 시연은 새 계좌로 진행해요."><b>박지훈</b><span>누리은행</span></button>
-          <button data-stay="자주 보내는 분은 기존 흐름 그대로예요. 시연은 새 계좌로 진행해요."><b>관리비</b><span>가람은행</span></button>
-        </div>
-
-        <p class="label">새 계좌로 보내기</p>
-        <div class="field">
-          <label class="sr" for="bank">은행</label>
-          <select id="bank"><option>한빛은행</option><option>누리은행</option><option>가람은행</option></select>
-          <label class="sr" for="acct">계좌번호</label>
-          <input id="acct" inputmode="numeric" autocomplete="off" placeholder="계좌번호 입력">
-        </div>
-        <div class="demo">시연용 예시
-          <button data-fill="110482337915">처음 보내는 계좌</button>
-          <button data-fill="110903118204">신고 이력 있는 계좌</button>
-        </div>
-        <div id="whoBox"></div>
-      </div>
-
-      <div class="block" id="amountBlock" hidden>
-        <div class="limit">
-          <div><div class="label" style="margin:0 0 .125rem">오늘 더 보낼 수 있는 금액</div><strong>700,000원</strong></div>
-          <span>하루 한도 300만 원 중<br>230만 원 보냄</span>
-        </div>
-        <label class="sr" for="amt">보낼 금액</label>
-        <div class="amount-input"><input id="amt" inputmode="numeric" placeholder="0" autocomplete="off"><span class="won">원</span></div>
-        <div class="quick">
-          <button data-add="10000">+1만</button><button data-add="100000">+10만</button><button data-add="500000">+50만</button><button data-reset>지우기</button>
-        </div>
-        <div id="overBox"></div>
-      </div>
-
-      <p class="foot-note">발표 시연용 화면이에요. 은행 이름·사람·금액은 모두 가상이에요.</p>
-    </section>
-
-    <!-- 화면 2: 확인·인증 -->
-    <section class="view" id="v-confirm" aria-label="내용 확인과 인증" hidden>
-      <h2 class="q">이대로 보낼까요?</h2>
-      <div class="block">
-        <dl style="margin:0">
-          <div class="sum-row"><dt>받는 분</dt><dd><span id="c-name">김도윤</span> <span class="tag" style="background:var(--brand-soft)">처음 보내는 분</span><small id="c-acct"></small></dd></div>
-          <div class="sum-row"><dt>오늘 보낼 금액</dt><dd><span class="big-amt" id="c-today"></span></dd></div>
-          <div class="sum-row" id="c-resv-row"><dt>내일 예약</dt><dd id="c-resv"></dd></div>
-          <div class="sum-row"><dt>수수료</dt><dd>0원</dd></div>
-          <div class="sum-row"><dt>사기 신고 이력</dt><dd>없음<small>조회 시각 오후 3:41</small></dd></div>
-        </dl>
-      </div>
-      <p class="keep-note">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
-        받는 분과 금액이 맞는지 마지막으로 확인해 주세요.
-      </p>
-    </section>
-
-    <!-- 화면 3: 결과 -->
-    <section class="view" id="v-done" aria-label="보낸 결과" hidden>
-      <div class="done-hero">
-        <div class="mark"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <h2 id="d-title">김도윤님께<br>700,000원을 보냈어요</h2>
-        <span class="status">● 입금 완료</span>
-        <div class="when">11월 28일 오후 3:42 · 받는 분 통장에 바로 들어갔어요</div>
-      </div>
-      <div class="block">
-        <dl style="margin:0">
-          <div class="sum-row"><dt>받는 분</dt><dd><span id="d-name">김도윤</span><small id="d-acct"></small></dd></div>
-          <div class="sum-row"><dt>보낸 금액</dt><dd id="d-amt">700,000원</dd></div>
-          <div class="sum-row"><dt>남은 잔액</dt><dd id="d-bal">1,160,000원</dd></div>
-          <div class="sum-row"><dt>인증</dt><dd>간편 비밀번호<small>지문 시간 초과 뒤 이어서 완료</small></dd></div>
-        </dl>
-      </div>
-      <div class="block" id="d-resv">
-        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center">
-          <div><b>내일 오전 9:00 · 100,000원</b><div style="font-size:.875rem;color:var(--muted)">예약해 둔 나머지 금액이에요</div></div>
-          <span class="status wait">예약됨</span>
-        </div>
-        <button class="textlink" data-stay="예약 내역에서 언제든 취소할 수 있어요.">예약 취소하기</button>
-      </div>
-      <div class="block add-freq">
-        <div><b>자주 보내는 분에 추가</b><div style="font-size:.875rem;color:var(--muted)">다음엔 계좌번호 없이 바로 보내요</div></div>
-        <button class="switch" role="switch" aria-checked="false" aria-label="자주 보내는 분에 추가" id="freqSwitch"></button>
-      </div>
-    </section>
+<body class="hl">
+<div class="layout">
+  <main class="stage">
+    <div class="phone">
+      <div class="status"><span id="clock">3:57</span><span class="ic">
+        <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#1B1D21"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#1B1D21"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="#1B1D21"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1B1D21"/></svg>
+        <span class="batt">96</span></span></div>
+      <div id="app"></div>
+    </div>
   </main>
 
-  <div class="cta-bar" id="ctaBar"><div class="inner" id="ctaInner">
-    <button class="btn primary" id="cta" disabled>다음</button>
-  </div></div>
-</div>
+  <aside class="panel" id="panel">
+    <div class="pcard">
+      <h1>송금 끝까지 보내기<br>프로토타입 (B3 과제 2)</h1>
+      <p class="sub">현재 이체 화면 5장(카카오톡 캡처)의 UI를 그대로 두고, PRD의 개선안(REQ-001~005)을 얹었습니다. 오른쪽 화면을 직접 눌러 보세요.</p>
+      <div class="ctrl">
+        <label class="t">보기</label>
+        <div class="seg mode" id="modeSeg">
+          <button data-mode="asis">현재 (As-Is)</button>
+          <button data-mode="tobe" class="tobe on">개선안 (To-Be)</button>
+        </div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="hlChk" checked> 개선된 부분에 보라색 점선 표시</label>
+    </div>
 
-<!-- 인증 시트 -->
-<div class="scrim" id="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet"></div></div>
-<div class="toast" id="toast" role="status" hidden></div>
+    <div class="pcard">
+      <h2>지금 화면</h2>
+      <div class="steps" id="steps"><div data-s="1">① 받는 분·금액</div><div data-s="2">② 확인·인증</div><div data-s="3">③ 결과</div></div>
+      <ul class="notes" id="notes" style="margin-top:14px"></ul>
+    </div>
+
+    <div class="pcard">
+      <h2>시나리오 설정</h2>
+      <div class="ctrl">
+        <label class="t">간편 인증 결과</label>
+        <div class="seg" data-key="auth">
+          <button data-v="ok">성공</button>
+          <button data-v="bio" class="on">생체 불일치</button>
+          <button data-v="timeout">시간 초과</button>
+          <button data-v="session">세션 만료</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label class="t">단말</label>
+        <div class="seg" data-key="device">
+          <button data-v="new">3년 이내 단말</button>
+          <button data-v="old" class="on">5년 넘은 단말</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label class="t">송금 결과</label>
+        <div class="seg" data-key="result">
+          <button data-v="done" class="on">완료</button>
+          <button data-v="pending">처리 중</button>
+          <button data-v="fail">실패</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <label class="t">처음부터</label>
+        <div class="seg"><button id="resetBtn">첫 화면으로</button></div>
+      </div>
+    </div>
+
+    <div class="pcard">
+      <h2>따라 해 볼 흐름</h2>
+      <ul class="notes">
+        <li><b>처음 보내는 분 (REQ-003·004)</b><br>'직접 입력' → 예시 계좌 '신고 이력 있음'을 눌러 경고 확인 → '정상'으로 바꿔 진행 → 100만 버튼 4번 눌러 한도 초과 안내 확인</li>
+        <li><b>인증 실패 (REQ-001·002)</b><br>확인 화면에서 이체 → 간편 인증 실패 → 입력 내용 유지 + 다른 방법으로 이어서 인증</li>
+        <li><b>결과 (REQ-005)</b><br>'송금 결과'를 처리 중·실패로 바꿔 보고, 보기를 '현재'로 바꿔 차이를 비교</li>
+      </ul>
+    </div>
+    <p class="disc">모든 이름·계좌·잔액·한도는 가상 데이터입니다. 1일 이체 한도(500만 원)와 입력 유지 시간(5분)은 화면 시연을 위한 예시 값이며 보안 기준 확인 전입니다 [확인 필요]. 은행 로고는 단색 이니셜로 대체했습니다.</p>
+  </aside>
+</div>
+<button class="fab" id="fab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 6h16M4 12h16M4 18h10"/></svg>설명</button>
+<div class="dim-panel" id="dimPanel"></div>
 
 <script>
-(() => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const LIMIT = 700000, BALANCE = 1860000;
-  const ACCOUNTS = {
-    "110482337915": { name: "김도윤", bank: "한빛은행", flagged: false },
-    "110903118204": { name: "이수진", bank: "한빛은행", flagged: true, reports: 3 }
-  };
-  const S = { view: "send", rec: null, amount: 0, plan: null, authFails: 0 };
-  const won = n => n.toLocaleString("ko-KR") + "원";
-  const fmtAcct = a => a.replace(/^(\d{3})(\d{3})(\d+)$/, "$1-$2-$3");
+/* ===================== data (all fictional) ===================== */
+const BANKS = {
+  hana:{n:'하나',full:'하나은행',c:'#00A38C',i:'하'},
+  kakao:{n:'카뱅',full:'카카오뱅크',c:'#F7C600',i:'K'},
+  woori:{n:'우리',full:'우리은행',c:'#1A6FD1',i:'우'},
+  shinhan:{n:'신한',full:'신한은행',c:'#2349B5',i:'신'},
+  kb:{n:'국민',full:'KB국민은행',c:'#8C7A5B',i:'국'},
+  toss:{n:'토스',full:'토스뱅크',c:'#3182F6',i:'T'},
+  nh:{n:'농협',full:'NH농협은행',c:'#2E9E48',i:'농'},
+  ibk:{n:'기업',full:'IBK기업은행',c:'#1F5FA8',i:'기'},
+};
+const FREQ = [
+  {name:'김하늘',alias:'카뱅',bank:'kakao',acc:'3333-01-0000001',last:200000},
+  {name:'김하늘',alias:'김하늘',bank:'woori',acc:'1002-000-000002'},
+  {name:'이도윤',alias:'이도윤',bank:'hana',acc:'000-000000-00003'},
+  {name:'박서연(해밀)',alias:'박서연(해밀)',bank:'hana',acc:'000-000000-00004'},
+  {name:'최지우',alias:'최지우',bank:'shinhan',acc:'110-000-000005'},
+];
+const RECENT = [
+  {name:'이도윤',alias:'3일 전',bank:'hana',acc:'000-000000-00003'},
+  {name:'정예린',alias:'11월 20일',bank:'kb',acc:'000000-00-000006'},
+  {name:'김하늘',alias:'11월 14일',bank:'kakao',acc:'3333-01-0000001'},
+];
+const MINE = [
+  {name:'내 적금',alias:'하나',bank:'hana',acc:'000-000000-00100'},
+];
+const SAMPLE = {
+  ok:{bank:'toss',acc:'100012345678',owner:'한지민',fraud:0},
+  bad:{bank:'nh',acc:'3020009876543',owner:'오*수',fraud:2},
+};
+const FROM = {bank:'hana',acc:'000-000000-01607',bal:643711};
+const LIMIT_DAY = 5000000;     // 예시 값 [확인 필요]
+const SENT_TODAY = 2000000;    // 예시 값
+const HOLD_MS = 5*60*1000;     // 예시 값 [확인 필요]
 
-  // 글씨 크게
-  const sizeBtn = $("#sizeBtn");
-  try { if (localStorage.getItem("big") === "1") { document.documentElement.classList.add("big"); sizeBtn.setAttribute("aria-pressed", "true"); } } catch (e) {}
-  sizeBtn.onclick = () => {
-    const on = document.documentElement.classList.toggle("big");
-    sizeBtn.setAttribute("aria-pressed", on);
-    sizeBtn.textContent = on ? "기본 크기" : "글씨 크게";
-    try { localStorage.setItem("big", on ? "1" : "0"); } catch (e) {}
-  };
-  if (document.documentElement.classList.contains("big")) sizeBtn.textContent = "기본 크기";
+/* ===================== state ===================== */
+const S = {
+  mode:'tobe', screen:'recipient', tab:'freq', pill:'freq',
+  rcpt:null, amount:0, editing:true, memoTo:'', memoMe:'',
+  direct:{bank:'toss',acc:'',status:'idle',owner:'',fraud:0,ack:false},
+  sheet:null, pinLen:4, pin:'', keys:[], attempts:0, holdUntil:0, failType:null,
+  scen:{auth:'bio',device:'old',result:'done'}, sentAt:null, modal:null, simple:false,
+};
+const app = document.getElementById('app');
+const tobe = () => S.mode==='tobe';
+const won = n => n.toLocaleString('ko-KR');
+function kor(n){
+  if(!n) return '';
+  const eok=Math.floor(n/1e8), man=Math.floor(n%1e8/1e4), rest=n%1e4; let s='';
+  if(eok) s+=eok+'억 '; if(man) s+=won(man)+'만 '; if(rest) s+=won(rest);
+  return s.trim()+'원';
+}
+const remain = () => Math.max(0, LIMIT_DAY - SENT_TODAY);
+const nw = (req, html, tag='div', extra='') => tobe() ? `<${tag} class="nw ${extra}" data-req="${req}">${html}</${tag}>` : '';
+const logo = (b, cls='') => `<span class="logo ${cls}" style="background:${BANKS[b].c}">${BANKS[b].i}</span>`;
+const IC = {
+  back:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B1D21" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  chev:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1D21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  down:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1D21" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
+  x:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  search:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1B1D21" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  user:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E5560" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6s4 1 5 2M17 14l3 3-3 3"/></svg>',
+  check:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  clock:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>',
+  bang:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 6.5v7M12 17.5v.1"/></svg>',
+  shield:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  warn:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.1"/></svg>',
+  face:'<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16c1.5 1 3.5 1 5 0"/></svg>',
+  share:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1D21" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>',
+  del:'<svg width="40" height="24" viewBox="0 0 40 24"><path d="M10 2h26a2 2 0 012 2v16a2 2 0 01-2 2H10L2 12z" fill="#9AA1AA"/><path d="M17 8l8 8M25 8l-8 8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  delw:'<svg width="40" height="24" viewBox="0 0 40 24"><path d="M10 2h26a2 2 0 012 2v16a2 2 0 01-2 2H10L2 12z" fill="#C9CBD8"/><path d="M17 8l8 8M25 8l-8 8" stroke="#33354A" stroke-width="2.2" stroke-linecap="round"/></svg>',
+};
 
-  // 안내 토스트
-  let tt;
-  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); }
-  document.addEventListener("click", e => { const b = e.target.closest("[data-stay]"); if (b) toast(b.dataset.stay); });
+/* ===================== screens ===================== */
+function scrRecipient(){
+  const data = S.tab==='freq'?FREQ:S.tab==='recent'?RECENT:MINE;
+  return `<div class="scr">
+    <div class="top"><div class="l"><button class="iconbtn" onclick="toast('이전 화면(홈)으로 이동')">${IC.back}</button></div><div class="ttl">이체</div><div class="r">다계좌이체</div></div>
+    <div class="body">
+      <div class="h1row"><div class="h1">누구에게 보낼까요?</div><button onclick="toast('받는 분 검색')">${IC.search}</button></div>
+      <button class="inputbox" onclick="go('direct')"><span>직접 입력</span>${IC.chev}</button>
+      <div class="tabs">
+        <button class="${S.tab==='recent'?'on':''}" onclick="set({tab:'recent'})">최근</button>
+        <button class="${S.tab==='mine'?'on':''}" onclick="set({tab:'mine'})">내계좌</button>
+        <button class="${S.tab==='freq'?'on':''}" onclick="set({tab:'freq'})">자주</button>
+        <button class="contact" onclick="toast('연락처에서 받는 분 찾기')">${IC.user}연락처</button>
+      </div>
+      ${S.tab==='freq'?`<div class="pill"><button class="${S.pill==='freq'?'on':''}" onclick="set({pill:'freq'})">자주</button><button class="${S.pill==='simple'?'on':''}" onclick="set({pill:'simple'})">심플</button></div>
+      <div class="edit">편집</div>`:''}
+      <ul class="list">${data.map((r,i)=>`<li><button onclick="pick('${S.tab}',${i})">${logo(r.bank)}<div>
+        <div class="nm">${r.name} <span>(${r.alias})</span></div>
+        <div class="ac">${BANKS[r.bank].n} ${r.acc}</div>
+        ${r.last&&S.pill!=='simple'?`<div class="amt">${won(r.last)}원</div>`:''}
+      </div></button></li>`).join('')}</ul>
+    </div></div>`;
+}
 
-  // 화면 전환
-  const titles = { send: "보내기", confirm: "확인", done: "보낸 결과" };
-  function go(v) {
-    S.view = v;
-    ["send", "confirm", "done"].forEach((k, i) => {
-      $("#v-" + k).hidden = k !== v;
-      document.querySelectorAll(".steps i")[i].classList.toggle("on", i <= ["send", "confirm", "done"].indexOf(v));
-    });
-    $("#title").textContent = titles[v];
-    $("#back").disabled = v !== "confirm";
-    document.querySelector("main").classList.toggle("two", v === "done");
-    window.scrollTo(0, 0);
-    renderCta();
-  }
-  $("#back").onclick = () => go("send");
-
-  // 계좌 조회
-  const acct = $("#acct");
-  let lookTimer;
-  function lookup() {
-    const v = acct.value.replace(/\D/g, "");
-    S.rec = null; $("#amountBlock").hidden = true; $("#ctaBar").hidden = false; renderCta();
-    clearTimeout(lookTimer);
-    const box = $("#whoBox");
-    if (v.length < 11) { box.innerHTML = ""; return; }
-    box.innerHTML = '<div class="loading"><span class="spin"></span>예금주와 사기 신고 이력을 확인하고 있어요</div>';
-    lookTimer = setTimeout(() => {
-      const a = ACCOUNTS[v] || { name: "정하늘", bank: $("#bank").value, flagged: false };
-      a.no = v;
-      if (a.flagged) {
-        box.innerHTML = `<div class="who flag">
-          <div class="row1"><span class="nm">${a.name}</span><span class="tag">처음 보내는 분</span></div>
-          <div class="acct">${a.bank} ${fmtAcct(v)}</div>
-          <div class="check"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4M12 17.5h.01"/></svg>
-            <span>이 계좌로 사기 피해 신고가 ${a.reports}건 있어요</span></div>
-          <p class="note">중고거래·대출 권유·가족 사칭으로 송금을 요청받았다면 보내기 전에 꼭 전화로 확인하세요.</p>
-          <div class="flag-actions">
-            <button class="btn danger" id="stopBtn">보내지 않기</button>
-            <button class="btn ghost" data-stay="시연에서는 신고 이력 있는 계좌로 보내지 않아요. 실제로는 한 번 더 확인을 받아요.">그래도 보내기</button>
-          </div></div>`;
-        $("#ctaBar").hidden = true;
-        $("#stopBtn").onclick = () => { acct.value = ""; box.innerHTML = ""; $("#ctaBar").hidden = false; toast("송금을 멈췄어요. 잘 멈추셨어요."); };
-        return;
-      }
-      S.rec = a;
-      box.innerHTML = `<div class="who">
-        <div class="row1"><span class="nm">${a.name}</span><span class="tag">처음 보내는 분</span></div>
-        <div class="acct">${a.bank} ${fmtAcct(v)}</div>
-        <div class="check"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-          <span>사기 피해 신고 이력이 없어요</span></div>
-        <p class="note">신고 이력이 없다고 안전한 계좌라는 뜻은 아니에요. 처음 거래하는 분이면 받는 분 이름이 맞는지 한 번 더 확인하세요.</p></div>`;
-      $("#amountBlock").hidden = false;
-      renderCta();
-    }, 700);
-  }
-  acct.addEventListener("input", () => { acct.value = acct.value.replace(/[^\d-]/g, ""); lookup(); });
-  document.querySelectorAll("[data-fill]").forEach(b => b.onclick = () => { acct.value = fmtAcct(b.dataset.fill); lookup(); });
-
-  // 금액
-  const amt = $("#amt");
-  function setAmount(n) { S.amount = Math.max(0, Math.min(n, 99999999)); amt.value = S.amount ? S.amount.toLocaleString("ko-KR") : ""; renderOver(); renderCta(); }
-  amt.addEventListener("input", () => setAmount(parseInt(amt.value.replace(/\D/g, "") || "0", 10)));
-  document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => setAmount(S.amount + +b.dataset.add));
-  $("[data-reset]").onclick = () => setAmount(0);
-
-  function renderOver() {
-    const box = $("#overBox");
-    if (S.amount <= LIMIT) { S.plan = S.amount ? "normal" : null; box.innerHTML = ""; return; }
-    const rest = S.amount - LIMIT;
-    if (!["split", "cut"].includes(S.plan)) S.plan = "split";
-    box.innerHTML = `<div class="over">
-      <h3>오늘 한도보다 ${won(rest)} 많아요</h3>
-      <p>보내기 전에 알려드려요. 아래에서 방법을 골라 주세요.</p>
-      <label class="opt"><input type="radio" name="plan" value="split" ${S.plan === "split" ? "checked" : ""}>
-        <div><b>오늘 ${won(LIMIT)}, 내일 ${won(rest)} 나눠 보내기</b><span>나머지는 내일 오전 9시에 예약돼요</span></div></label>
-      <label class="opt"><input type="radio" name="plan" value="cut" ${S.plan === "cut" ? "checked" : ""}>
-        <div><b>오늘 ${won(LIMIT)}만 보내기</b><span>나머지는 나중에 직접 보내요</span></div></label>
-      <button class="textlink" data-stay="한도 변경은 기존 '이체 한도' 메뉴에서 해요. 보안을 위해 송금 화면에서 바로 올리지 않아요.">한도를 바꾸고 싶어요</button>
-    </div>`;
-    box.querySelectorAll("input[name=plan]").forEach(r => r.onchange = () => { S.plan = r.value; });
-  }
-
-  // 아래 버튼
-  const cta = $("#cta"), ctaInner = $("#ctaInner");
-  function renderCta() {
-    ctaInner.querySelectorAll(".extra").forEach(n => n.remove());
-    if (S.view === "send") {
-      cta.textContent = "다음";
-      cta.disabled = !(S.rec && S.amount > 0 && S.amount <= BALANCE);
-      cta.onclick = toConfirm;
-    } else if (S.view === "confirm") {
-      cta.disabled = false;
-      cta.innerHTML = "지문으로 보내기";
-      cta.onclick = openFinger;
+function scrDirect(){
+  const d = S.direct;
+  let res = '';
+  if(d.status==='loading'){
+    res = `<div class="check"><span class="spin"></span>&nbsp; ${tobe()?'받는 분 정보와 사기 신고 이력을 확인하고 있어요':'예금주를 조회하고 있어요'}</div>`;
+  } else if(d.status==='done'){
+    if(!tobe()){
+      res = `<div class="check"><div class="row"><span class="k">예금주</span><span class="v">${d.owner}</span></div></div>`;
     } else {
-      cta.disabled = false;
-      cta.textContent = "확인";
-      cta.onclick = () => location.reload();
-      const share = document.createElement("button");
-      share.className = "btn ghost extra"; share.textContent = "이체확인증 공유";
-      share.dataset.stay = "이체확인증을 메시지로 보낼 수 있어요.";
-      ctaInner.prepend(share);
+      const bad = d.fraud>0;
+      res = `<div class="check nw" data-req="REQ-003">
+        <div class="row"><span class="k">예금주</span><span class="v">${d.owner}</span></div>
+        <div class="row"><span class="k">사기 신고 이력</span>${bad?`<span class="badchip">${IC.warn} 신고 ${d.fraud}건</span>`:`<span class="okchip">${IC.shield} 신고 이력 없음</span>`}</div>
+        <div class="row"><span class="k">보낸 적</span><span class="v">처음 보내는 분</span></div>
+        ${bad?'':`<p class="note">신고 이력이 없다고 해서 안전한 계좌라는 뜻은 아니에요. 처음 보내는 분이라면 받는 분과 한 번 더 확인해 주세요.</p>`}
+      </div>
+      ${bad?`<div class="alert nw" data-req="REQ-003"><b>최근 사기 신고가 접수된 계좌예요</b>
+        전화·문자로 송금을 요청받았다면 보내기 전에 꼭 확인해 주세요. 수사기관을 사칭하거나 '안전 계좌로 옮기라'는 요청은 사기입니다.
+        <label class="ack"><input type="checkbox" ${d.ack?'checked':''} onchange="S.direct.ack=this.checked;render()"> 위험을 이해했고, 받는 분을 직접 확인했어요. (이 선택은 기록됩니다)</label></div>`:''}`;
     }
   }
-
-  function today() { return S.amount > LIMIT ? LIMIT : S.amount; }
-  function toConfirm() {
-    const r = S.rec;
-    $("#c-name").textContent = r.name; $("#c-acct").textContent = `${r.bank} ${fmtAcct(r.no)}`;
-    $("#c-today").textContent = won(today());
-    const resv = S.amount > LIMIT && S.plan === "split";
-    $("#c-resv-row").hidden = !resv;
-    if (resv) $("#c-resv").innerHTML = `${won(S.amount - LIMIT)}<small>내일 오전 9:00</small>`;
-    go("confirm");
-  }
-
-  // 인증 시트
-  const scrim = $("#scrim"), sheet = $("#sheet");
-  let fTimer;
-  function close() { scrim.hidden = true; clearTimeout(fTimer); }
-  scrim.addEventListener("click", e => { if (e.target === scrim) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !scrim.hidden) close(); });
-
-  const fingerSvg = '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 8.8A4 4 0 0 1 16 11v1.5"/><path d="M5.5 15a12 12 0 0 0 .5-4 6 6 0 0 1 9.6-4.8"/><path d="M18 11c0 3.5-.5 6-1.5 8"/><path d="M8.5 12.5c0 2.6-.6 4.5-1.8 6.3"/><path d="M3.5 9.5A9 9 0 0 1 12 3a9 9 0 0 1 8.5 6"/></svg>';
-
-  function openFinger() {
-    scrim.hidden = false;
-    const retry = S.authFails > 0;
-    sheet.innerHTML = `<h3 id="sheetTitle">지문을 대 주세요</h3>
-      <p class="sub">${won(today())}을 ${S.rec.name}님께 보내요</p>
-      <div class="finger"><div class="ring">${fingerSvg}</div></div>
-      <div class="timebar run"><i></i></div>
-      <p class="sub" style="font-size:.8125rem;text-align:center;margin:0 0 1rem">시간 안에 인증해 주세요</p>
-      <button class="btn ghost" id="toPin">다른 방법으로 인증</button>`;
-    $("#toPin").onclick = openPin;
-    // 시연: 첫 지문 인증은 시간 초과, 다시 하면 성공
-    fTimer = setTimeout(() => { if (retry) success("지문"); else { S.authFails++; showFail(); } }, retry ? 1400 : 3000);
-  }
-
-  function showFail() {
-    sheet.innerHTML = `<h3 id="sheetTitle">지문 인증 시간이 지났어요</h3>
-      <p class="sub">손가락이 화면에 닿지 않았거나 인식이 늦었어요.</p>
-      <div class="kept"><b>입력한 내용은 그대로 있어요</b>
-        <span>${S.rec.name}님 · ${won(today())} · 10분 동안 보관돼요. 처음부터 다시 입력하지 않아도 돼요.</span></div>
-      <div class="ways">
-        <button class="way rec" id="w-pin"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-          <div><b>간편 비밀번호 6자리</b><span>이 휴대폰에 등록돼 있어요</span></div><span class="rec-tag">추천</span></button>
-        <button class="way" id="w-finger"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8.5 8.8A4 4 0 0 1 16 11v1.5"/><path d="M3.5 9.5A9 9 0 0 1 12 3a9 9 0 0 1 8.5 6"/></svg></span>
-          <div><b>지문 다시 시도</b><span>손가락을 끝까지 대 주세요</span></div></button>
-        <button class="way" data-stay="인증서 인증은 기존 화면으로 이어져요. 입력한 내용은 그대로예요."><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
-          <div><b>인증서</b><span>금융인증서·공동인증서</span></div></button>
+  const bad = tobe() && d.status==='done' && d.fraud>0;
+  const canGo = d.status==='done' && (!bad || d.ack);
+  return `<div class="scr">
+    <div class="top"><div class="l"><button class="iconbtn" onclick="go('recipient')">${IC.back}</button></div><div class="ttl">직접 입력</div><div class="r"></div></div>
+    <div class="body">
+      <div class="field"><div class="lb">은행</div>
+        <div class="banks">${Object.keys(BANKS).map(k=>`<button class="${d.bank===k?'on':''}" onclick="S.direct.bank='${k}';S.direct.status='idle';render()">${logo(k)}${BANKS[k].n}</button>`).join('')}</div>
       </div>
-      <p class="same-level"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/></svg>
-        세 방법 모두 지문과 같은 수준의 보안 인증이에요.</p>`;
-    $("#w-pin").onclick = openPin;
-    $("#w-finger").onclick = openFinger;
-    $("#w-pin").focus();
+      <div class="field"><div class="lb">계좌번호</div>
+        <input class="acct" id="acctIn" inputmode="numeric" placeholder="계좌번호 입력" value="${d.acc}" oninput="acctInput(this.value)">
+        <div class="ex"><span style="font-size:12px;color:var(--ink3);align-self:center">시연용 예시 계좌:</span>
+          <button onclick="fillSample('ok')">정상</button><button onclick="fillSample('bad')">신고 이력 있음</button></div>
+      </div>
+      ${res}
+    </div>
+    <div class="foot">
+      ${bad?`<button class="cta danger" onclick="stopFraud()">송금 그만두기</button>
+             <button class="cta ghost" ${canGo?'':'disabled'} onclick="confirmDirect()">확인했고 계속 보내기</button>`
+           :`<button class="cta" ${canGo?'':'disabled'} onclick="confirmDirect()">${d.status==='done'?d.owner+' 님에게 보내기':'다음'}</button>`}
+    </div></div>`;
+}
+
+function scrAmount(){
+  const r=S.rcpt, a=S.amount, rem=remain();
+  const overLimit = a>rem, overBal = a>FROM.bal;
+  const showLimit = tobe();
+  let err='';
+  if(tobe()){ if(overLimit) err='오늘 보낼 수 있는 금액을 넘었어요'; else if(overBal) err='출금계좌 잔액이 부족해요'; }
+  else if(overBal) err='잔액이 부족합니다';
+  const amtHtml = a ? `<div class="big" onclick="set({editing:true})">${won(a)}원</div><div class="kor">${kor(a)}을 보낼까요?</div>` : `<div class="ph">얼마를 보낼까요?</div>`;
+  const limitBar = showLimit ? `<div class="limit nw ${overLimit?'over':''}" data-req="REQ-004"><span>오늘 더 보낼 수 있는 금액</span><b>${won(rem)}원</b></div>` : '';
+  const altCard = tobe() && overLimit ? `<div class="alt nw" data-req="REQ-004"><div class="ttl">이렇게 보낼 수 있어요</div>
+      <button onclick="setAmt(${rem})">오늘 한도만큼 ${won(rem)}원 보내기 <span>›</span></button>
+      <button onclick="toast('예약 송금: 내일 0시 이후 보내도록 예약 (2차 릴리스)')">나머지는 내일 예약 송금 <span>›</span></button>
+      <button onclick="toast('한도 변경은 별도 메뉴에서 본인 확인 후 가능 (송금 화면에서는 올리지 않음)')">이체 한도 변경 방법 보기 <span>›</span></button></div>` : '';
+  const invalid = !a || err;
+  return `<div class="scr">
+    <div class="top"><div class="l"></div><div class="ttl">이체</div><div class="r"><button onclick="go('recipient')" style="color:var(--ink2)">취소</button></div></div>
+    <div class="body">
+      <div class="to"><div class="n">${r.name.replace(/\(.*\)/,'')} 님에게</div><div class="a">${BANKS[r.bank].full} ${r.acc} ›</div>
+        ${r.isNew && tobe()?nw('REQ-003',`${IC.shield} 처음 보내는 분 · 예금주 확인 · 신고 이력 없음`,'div','firstchip'):''}</div>
+      <div class="amtwrap">${amtHtml}${err?`<div class="err">${err}</div>`:''}</div>
+      ${S.editing?`
+        ${limitBar}${altCard}
+        <div class="from"><div><div class="b">${BANKS[FROM.bank].full} ${FROM.acc}</div><div class="m">${won(FROM.bal)}원</div></div>${IC.down}</div>
+        <div class="quick">${[[10000,'1만'],[50000,'5만'],[100000,'10만'],[1000000,'100만']].map(([v,l])=>`<button onclick="addAmt(${v})">${l}</button>`).join('')}<button onclick="setAmt(${FROM.bal})">전액</button></div>
+        <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="key(${n})">${n}</button>`).join('')}
+          <button onclick="key('del')" aria-label="지우기">${IC.del}</button><button onclick="key(0)">0</button>
+          <button class="done" onclick="doneAmt()">완료</button></div>`
+      :`
+        ${limitBar}
+        <div class="from"><div><div class="b">${BANKS[FROM.bank].full} ${FROM.acc}</div><div class="m">${won(FROM.bal)}원</div></div>${IC.down}</div>
+        <div class="memo"><div class="lb">받는분에게 표시</div><div class="box"><input value="${S.memoTo}" placeholder="홍길동" oninput="S.memoTo=this.value">›</div>
+        <div class="lb">나에게 표시</div><div class="box"><input value="${S.memoMe}" oninput="S.memoMe=this.value">›</div></div>`}
+    </div>
+    ${S.editing?'':`<div class="foot"><button class="cta" ${invalid?'disabled':''} onclick="nextFromAmount()">다음</button></div>`}
+    </div>`;
+}
+
+function scrConfirm(){
+  const r=S.rcpt, nm=r.name.replace(/\(.*\)/,'');
+  return `<div class="scr">
+    <div class="top"><div class="l"></div><div class="ttl">이체</div><div class="r"><button class="iconbtn" style="margin-left:auto" onclick="go('recipient')">${IC.x}</button></div></div>
+    <div class="body">
+      <div class="q"><em>${BANKS[r.bank].full} ${nm}</em> 님에게<br><em>${won(S.amount)}원</em>을 이체하시겠어요?</div>
+      <div class="hr"></div>
+      <div class="kv"><span class="k">입금계좌</span><span class="v">${BANKS[r.bank].full}<br>${r.acc}</span></div>
+      <div class="kv"><span class="k">출금계좌</span><span class="v">${BANKS[FROM.bank].full}<br>${FROM.acc}</span></div>
+      <div class="kv"><span class="k">수수료</span><span class="v">무료</span></div>
+      <div class="kv"><span class="k">받는분에게 표시</span><span class="v">${S.memoTo||'홍길동'}</span></div>
+      <div class="kv"><span class="k">나에게 표시</span><span class="v">${S.memoMe||nm}</span></div>
+      ${r.isNew && tobe()?nw('REQ-003',`<span class="k">받는 분 확인</span><span class="v ok">예금주 일치 · 신고 이력 없음<br><span style="color:var(--ink3);font-weight:400">${S.direct.checkedAt} 조회</span></span>`,'div','kv'):''}
+      ${tobe()?nw('REQ-004',`<span class="k">이체 후 오늘 남은 한도</span><span class="v">${won(remain()-S.amount)}원</span>`,'div','kv'):''}
+      <div class="hr"></div>
+      <button class="addbtn" onclick="toast('추가이체')"><span style="font-size:20px;line-height:1">+</span> 추가이체</button>
+    </div>
+    <div class="foot"><button class="cta" onclick="startAuth()">${nm} 님에게 이체</button></div>
+    ${sheetHtml()}</div>`;
+}
+
+function sheetHtml(){
+  if(!S.sheet) return '';
+  const r=S.rcpt, nm=r.name.replace(/\(.*\)/,'');
+  let inner='';
+  if(S.sheet==='bio'){
+    inner = `<div class="sh"><span></span><div class="t">간편 인증</div><button class="x" onclick="closeSheet()">${IC.x}</button></div>
+      <div class="bio"><div class="ring scan">${IC.face}</div><p>얼굴을 화면에 맞춰 주세요</p></div>`;
+  } else if(S.sheet==='fail'){
+    const why = {
+      bio:['얼굴을 인식하지 못했어요','등록된 얼굴 정보와 맞지 않았어요. 밝은 곳에서 다시 하거나, 아래 다른 방법으로 이어서 인증할 수 있어요.'],
+      timeout:['인증 시간이 지났어요','인증 화면이 30초 안에 끝나지 않았어요. 기기가 느리면 이런 일이 생길 수 있어요.'],
+      session:['인증 연결이 끊겼어요','보안을 위해 인증 연결이 만료됐어요. 입력한 송금 내용은 그대로 두었어요.'],
+    }[S.failType];
+    inner = `<div class="sh"><span></span><div class="t">간편 인증</div><button class="x" onclick="closeSheet()">${IC.x}</button></div>
+      <div class="fail">
+        <div class="nw" data-req="REQ-002"><div class="ttl">${why[0]}</div><p class="why">${why[1]}</p></div>
+        <div class="keep nw" data-req="REQ-001"><div class="h">입력한 송금 내용은 그대로예요 <span id="hold">5:00</span></div>
+          <div class="s">${nm} 님 · ${BANKS[r.bank].full} · <b>${won(S.amount)}원</b></div></div>
+        <div class="methods nw" data-req="REQ-001">
+          <button class="pri" onclick="altPin()"><div>출금계좌 비밀번호로 인증<small>지금 바로 이어서 보낼 수 있어요</small></div>›</button>
+          <button onclick="altCert()"><div>금융인증서로 인증<small>인증서 비밀번호 6자리</small></div>›</button>
+          <button onclick="retryBio()"><div>간편 인증 다시 하기</div>›</button>
+        </div>
+        ${S.scen.device==='old'?`<div class="tip nw" data-req="REQ-002"><b>화면이 느리게 느껴지나요?</b> 큰 글씨로 단계를 줄인 '간편 화면'이 있어요. <button style="color:#FFD36E;text-decoration:underline" onclick="toggleSimple()">${S.simple?'간편 화면 끄기':'간편 화면으로 보기'}</button></div>`:''}
+      </div>`;
+  } else if(S.sheet==='asisfail'){
+    inner = `<div class="asis-fail"><div style="font-size:19px;font-weight:700">인증에 실패했습니다</div>
+      <p>인증 오류가 발생했습니다.<br>처음부터 다시 진행해 주세요.</p>
+      <button class="cta" onclick="asisRestart()">확인</button></div>`;
+  } else if(S.sheet==='pin'){
+    const six = S.pinLen===6;
+    inner = `<div class="sh"><span></span><div class="t">${six?'금융인증서 비밀번호':'출금계좌 비밀번호'}</div><button class="x" onclick="closeSheet()">${IC.x}</button></div>
+      ${tobe()&&S.attempts?`<p style="text-align:center;font-size:13px;color:#5EE3CF;margin-top:4px">${nm} 님 · ${won(S.amount)}원 송금을 이어서 진행해요</p>`:''}
+      <div class="dots ${six?'six':''}">${Array.from({length:S.pinLen},(_,i)=>`<i class="${i<S.pin.length?'f':''}"></i>`).join('')}</div>
+      <div class="spad">${S.keys.slice(0,9).map(n=>`<button onclick="pinKey(${n})">${n}</button>`).join('')}
+        <span></span><button onclick="pinKey(${S.keys[9]})">${S.keys[9]}</button><button onclick="pinKey('del')" aria-label="지우기">${IC.delw}</button></div>
+      <p style="text-align:center;font-size:12px;color:#9FA2B5;margin-top:8px">시연용: 아무 숫자나 눌러도 됩니다</p>`;
   }
+  return `<div class="dim"></div><div class="sheet">${inner}</div>`;
+}
 
-  function openPin() {
-    clearTimeout(fTimer);
-    scrim.hidden = false;
-    let pin = "";
-    const keys = [1,2,3,4,5,6,7,8,9,"fn",0,"del"].sort(() => 0); // 시연: 고정 배열
-    sheet.innerHTML = `<h3 id="sheetTitle">간편 비밀번호를 눌러 주세요</h3>
-      <p class="sub">${S.rec.name}님 · ${won(today())} · 입력한 내용 그대로예요</p>
-      <div class="dots" aria-live="polite" aria-label="입력한 자리 수">${"<i></i>".repeat(6)}</div>
-      <div class="pad">${keys.map(k => k === "fn" ? '<button class="fn" data-k="back">지문으로</button>'
-        : k === "del" ? '<button class="fn" data-k="del" aria-label="한 자리 지우기">지우기</button>'
-        : `<button data-k="${k}">${k}</button>`).join("")}</div>`;
-    const dots = sheet.querySelectorAll(".dots i");
-    sheet.querySelectorAll(".pad button").forEach(b => b.onclick = () => {
-      const k = b.dataset.k;
-      if (k === "back") return openFinger();
-      if (k === "del") pin = pin.slice(0, -1); else if (pin.length < 6) pin += k;
-      dots.forEach((d, i) => d.classList.toggle("on", i < pin.length));
-      if (pin.length === 6) setTimeout(() => success("간편 비밀번호"), 250);
-    });
+function scrProcessing(){
+  return `<div class="scr"><div class="center"><div class="bigspin"></div><div style="font-size:19px;font-weight:700">보내는 중이에요</div><p style="color:var(--ink2);margin-top:6px">잠시만 기다려 주세요</p></div></div>`;
+}
+
+function scrResult(){
+  const r=S.rcpt, nm=r.name.replace(/\(.*\)/,''), st=S.scen.result, t=S.sentAt;
+  const ts = `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,'0')}.${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  if(!tobe()){
+    const ok = st==='done';
+    return `<div class="scr"><div class="body" style="padding-top:20px">
+      <div class="res-ic ${ok?'ok':'gray'}">${ok?IC.check:IC.bang}</div>
+      <div class="res-t">${ok?'이체가 완료되었습니다':'이체 결과를 확인할 수 없습니다'}</div>
+      <p class="res-s">${ok?'':'거래내역에서 이체 결과를 확인해 주세요.<br>문의: 고객센터'}</p>
+    </div><div class="foot"><button class="cta" onclick="reset()">확인</button></div></div>`;
   }
+  const map = {
+    done:{ic:'ok',svg:IC.check,t:`${nm} 님에게<br>${won(S.amount)}원을 보냈어요`,s:`받는 분 계좌에 바로 들어갔어요.`},
+    pending:{ic:'wait',svg:IC.clock,t:`${won(S.amount)}원을<br>보내는 중이에요`,s:`받는 은행의 응답을 기다리고 있어요.<br>결과가 나오면 알림으로 바로 알려드릴게요.<br>같은 송금을 다시 하지 마세요.`},
+    fail:{ic:'no',svg:IC.bang,t:`송금하지 못했어요`,s:`받는 은행이 점검 중이라 보내지 못했어요.<br><b>돈은 출금되지 않았어요.</b>`},
+  }[st];
+  const steps = ['접수','처리 중','입금 완료'];
+  const onIdx = st==='done'?2:st==='pending'?1:-1;
+  return `<div class="scr"><div class="body" style="padding-top:10px">
+    <div class="nw" data-req="REQ-005" style="padding-bottom:6px">
+      <div class="res-ic ${map.ic}">${map.svg}</div>
+      <div class="res-t">${map.t}</div>
+      <p class="res-s">${map.s}</p>
+      <div class="status-row">${st==='fail'?`<div class="on no">송금 실패 · 출금 없음</div>`:steps.map((s,i)=>`<div class="${i<=onIdx?'on '+(st==='done'?'ok':'wait'):''}">${s}</div>`).join('')}</div>
+    </div>
+    <div class="rcard nw" data-req="REQ-005">
+      <div class="kv"><span class="k">상태</span><span class="v" style="font-weight:700;color:${st==='done'?'var(--brand-d)':st==='pending'?'var(--warn)':'var(--danger)'}">${st==='done'?'입금 완료':st==='pending'?'처리 중':'실패'}</span></div>
+      <div class="kv"><span class="k">${st==='done'?'입금 시각':st==='pending'?'요청 시각':'시도 시각'}</span><span class="v">${ts}</span></div>
+      <div class="kv"><span class="k">받는 분</span><span class="v">${nm} · ${BANKS[r.bank].full}<br>${r.acc}</span></div>
+      <div class="kv"><span class="k">출금계좌 잔액</span><span class="v">${won(st==='fail'?FROM.bal:FROM.bal-S.amount)}원</span></div>
+      ${st==='fail'?`<div class="kv"><span class="k">실패 이유</span><span class="v">받는 은행 점검 시간<br>(시연용 예시)</span></div>`:''}
+    </div>
+    ${st==='fail'?'':`<div class="rlinks nw" data-req="REQ-005"><button onclick="toast('송금 확인증을 공유합니다 (카카오톡·문자)')">${IC.share} 공유하기</button><button onclick="toast('거래내역 화면으로 이동')">거래내역 보기</button></div>`}
+    ${st==='done'&&r.isNew?`<div class="save"><span>처음 보낸 분이에요. 자주 쓰는 계좌에 추가할까요?</span><button onclick="toast('자주 쓰는 계좌에 추가했어요');this.parentElement.remove()">추가</button></div>`:''}
+  </div>
+  <div class="foot">${st==='fail'?`<button class="cta" onclick="retrySend()">다시 보내기</button><button class="cta ghost" onclick="reset()">닫기</button>`:`<button class="cta" onclick="reset()">확인</button>`}</div></div>`;
+}
 
-  function success(method) {
-    sheet.innerHTML = `<h3 id="sheetTitle">보내고 있어요</h3><p class="sub">잠시만 기다려 주세요</p>
-      <div class="finger"><span class="spin" style="width:2.5rem;height:2.5rem;border-width:4px"></span></div>`;
-    setTimeout(() => {
-      close();
-      const r = S.rec, t = today();
-      $("#d-title").innerHTML = `${r.name}님께<br>${won(t)}을 보냈어요`;
-      $("#d-name").textContent = r.name; $("#d-acct").textContent = `${r.bank} ${fmtAcct(r.no)}`;
-      $("#d-amt").textContent = won(t); $("#d-bal").textContent = won(BALANCE - t);
-      const resv = S.amount > LIMIT && S.plan === "split";
-      $("#d-resv").hidden = !resv;
-      if (resv) $("#d-resv b").textContent = `내일 오전 9:00 · ${won(S.amount - LIMIT)}`;
-      const authDd = document.querySelector("#v-done .sum-row:nth-child(4) dd");
-      authDd.innerHTML = S.authFails && method !== "지문" ? `${method}<small>지문 시간 초과 뒤 이어서 완료</small>` : method;
-      go("done");
-    }, 1100);
+/* ===================== actions ===================== */
+function render(){
+  const f = {recipient:scrRecipient,direct:scrDirect,amount:scrAmount,confirm:scrConfirm,processing:scrProcessing,result:scrResult}[S.screen];
+  const focusAcct = document.activeElement && document.activeElement.id==='acctIn';
+  const pos = focusAcct ? document.activeElement.selectionStart : null;
+  app.innerHTML = f() + (S.modal?`<div class="modal-dim"></div><div class="modal"><div class="mt">${S.modal.t}</div><p class="ms">${S.modal.s}</p><button class="cta" onclick="S.modal=null;render()">확인</button></div>`:'');
+  if(focusAcct){const el=document.getElementById('acctIn'); if(el){el.focus(); el.setSelectionRange(pos,pos);}}
+  renderPanel(); tickHold();
+}
+function set(o){Object.assign(S,o);render()}
+function go(sc){S.screen=sc;S.sheet=null;render()}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;app.appendChild(t);setTimeout(()=>t.remove(),1800)}
+function pick(tab,i){
+  const r={...(tab==='freq'?FREQ:tab==='recent'?RECENT:MINE)[i],isNew:false};
+  S.rcpt=r; S.amount=0; S.editing=true; S.memoTo=''; S.memoMe=''; go('amount');
+}
+function acctInput(v){
+  const d=S.direct; d.acc=v.replace(/[^0-9-]/g,''); d.status='idle'; d.ack=false;
+  clearTimeout(acctInput.t);
+  if(d.acc.replace(/-/g,'').length>=10) acctInput.t=setTimeout(lookup,500); else render();
+}
+function fillSample(k){const s=SAMPLE[k];Object.assign(S.direct,{bank:s.bank,acc:s.acc,status:'idle',ack:false});lookup()}
+function lookup(){
+  const d=S.direct; d.status='loading'; render();
+  setTimeout(()=>{
+    const isBad = d.acc.replace(/-/g,'')===SAMPLE.bad.acc;
+    d.owner = isBad?SAMPLE.bad.owner:(d.acc.replace(/-/g,'')===SAMPLE.ok.acc?SAMPLE.ok.owner:'한지민');
+    d.fraud = isBad?SAMPLE.bad.fraud:0; d.status='done';
+    const n=new Date(); d.checkedAt=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+    render();
+  }, 900);
+}
+function stopFraud(){S.modal={t:'송금을 멈췄어요',s:'잘 판단하셨어요. 사기가 의심되면 112 또는 금융감독원 1332로 신고할 수 있어요.'};S.direct={bank:'toss',acc:'',status:'idle',owner:'',fraud:0,ack:false};go('recipient')}
+function confirmDirect(){
+  const d=S.direct;
+  S.rcpt={name:d.owner,alias:'직접 입력',bank:d.bank,acc:d.acc,isNew:true,fraudAck:d.fraud>0};
+  S.amount=0;S.editing=true;S.memoTo='';S.memoMe='';go('amount');
+}
+function key(k){
+  let s=String(S.amount||'');
+  if(k==='del') s=s.slice(0,-1); else if(s.length<10) s=s+k;
+  S.amount=parseInt(s||'0',10); render();
+}
+function addAmt(v){S.amount=(S.amount||0)+v;render()}
+function setAmt(v){S.amount=v;render()}
+function doneAmt(){if(!S.amount){toast('보낼 금액을 입력해 주세요');return}S.editing=false;render()}
+function nextFromAmount(){
+  if(!tobe() && S.amount>remain()){
+    S.modal={t:'이체 한도 초과',s:`1일 이체 한도를 초과했습니다.<br>한도 변경 후 다시 이용해 주세요.`};
+    S.screen='recipient'; S.rcpt=null; render(); return;
   }
+  go('confirm');
+}
+function startAuth(){
+  S.attempts=0; S.sheet='bio'; render();
+  setTimeout(()=>{
+    if(S.sheet!=='bio') return;
+    if(S.scen.auth==='ok') return finishAuth();
+    if(!tobe()){S.sheet='asisfail';render();return}
+    S.failType=S.scen.auth; S.attempts=1; S.holdUntil=Date.now()+HOLD_MS; S.sheet='fail'; render();
+  }, S.scen.device==='old'?1900:1200);
+}
+function retryBio(){
+  S.sheet='bio'; render();
+  setTimeout(()=>{ if(S.sheet!=='bio') return; S.attempts++; if(S.attempts>=2) finishAuth(); }, 1200);
+}
+function shuffle(){const a=[0,1,2,3,4,5,6,7,8,9];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function altPin(){S.pinLen=4;S.pin='';S.keys=shuffle();S.sheet='pin';render()}
+function altCert(){S.pinLen=6;S.pin='';S.keys=shuffle();S.sheet='pin';render()}
+function pinKey(k){
+  if(k==='del') S.pin=S.pin.slice(0,-1); else S.pin+=k;
+  render();
+  if(S.pin.length>=S.pinLen) setTimeout(finishAuth,250);
+}
+function closeSheet(){S.sheet=null;render()}
+function asisRestart(){S.sheet=null;S.rcpt=null;S.amount=0;S.direct={bank:'toss',acc:'',status:'idle',owner:'',fraud:0,ack:false};go('recipient')}
+function finishAuth(){
+  S.sheet=null; S.screen='processing'; render();
+  setTimeout(()=>{S.sentAt=new Date();S.screen='result';render()}, 1100);
+}
+function retrySend(){S.screen='confirm';render()}
+function toggleSimple(){S.simple=!S.simple;document.body.classList.toggle('simple',S.simple);render()}
+function reset(){
+  Object.assign(S,{screen:'recipient',tab:'freq',pill:'freq',rcpt:null,amount:0,editing:true,memoTo:'',memoMe:'',sheet:null,modal:null,
+    direct:{bank:'toss',acc:'',status:'idle',owner:'',fraud:0,ack:false}});
+  render();
+}
+function tickHold(){
+  const el=document.getElementById('hold'); if(!el) return;
+  const ms=Math.max(0,S.holdUntil-Date.now()); const m=Math.floor(ms/60000), s=Math.floor(ms%60000/1000);
+  el.textContent=`${m}:${String(s).padStart(2,'0')} 동안 유지`;
+}
+setInterval(tickHold,1000);
+setInterval(()=>{const n=new Date();document.getElementById('clock').textContent=`${n.getHours()%12||12}:${String(n.getMinutes()).padStart(2,'0')}`},10000);
 
-  $("#freqSwitch").onclick = e => { const on = e.currentTarget.getAttribute("aria-checked") !== "true"; e.currentTarget.setAttribute("aria-checked", on); toast(on ? "자주 보내는 분에 추가했어요" : "자주 보내는 분에서 뺐어요"); };
-
-  go("send");
-})();
+/* ===================== panel ===================== */
+const NOTES = {
+  recipient:{step:1,tobe:[
+    ['기존 유지','자주·최근·내계좌 목록과 \'심플\' 보기는 그대로 둡니다. 다시 보내는 송금(완료율 84%)은 이미 잘 되고 있습니다.'],
+    ['REQ-003','처음 보내는 송금(58%)이 핵심입니다. \'직접 입력\'으로 들어가 보세요.']],
+    asis:[['현재','받는 분 선택 화면. 자주 쓰는 계좌는 이미 있음.']]},
+  direct:{step:1,tobe:[
+    ['REQ-003','계좌를 입력하는 순간, 금액을 넣기 전에 예금주와 사기 신고 이력을 앱 안에서 보여줍니다. 외부 앱으로 나가지 않습니다(D2 \'다른 앱으로 전환\' 13%).'],
+    ['REQ-003','"신고 이력 없음 ≠ 안전" 문구를 함께 표시해 오인을 막습니다(G3).'],
+    ['REQ-003','신고 이력이 있으면 \'그만두기\'를 주 버튼으로 두고, 계속 보내려면 확인 체크가 필요합니다. 이 선택은 기록합니다(G4 연계 검토).']],
+    asis:[['현재','예금주만 보여줍니다. 사기 조회는 송금 직전 경고 또는 외부 서비스 연결 방식입니다.']]},
+  amount:{step:1,tobe:[
+    ['REQ-004','금액을 넣기 전부터 "오늘 더 보낼 수 있는 금액"을 보여줍니다. 한도 초과 이탈(D2 18%)을 줄입니다.'],
+    ['REQ-004','넘으면 그 자리에서 대안을 안내합니다. 송금 화면에서 한도를 올리는 기능은 넣지 않습니다(보이스피싱 악용 방지).'],
+    ['REQ-003','처음 보내는 분이면 확인 결과를 받는 분 아래에 계속 보여줍니다.']],
+    asis:[['현재','한도는 금액을 다 입력하고 \'다음\'을 누른 뒤에야 알 수 있고, 처음부터 다시 해야 합니다.']]},
+  confirm:{step:2,tobe:[
+    ['기존 유지','\'내용 확인\' 화면은 남깁니다(보안팀 사기 방지 장치). 단계를 줄이는 대신 확인 정보를 보강합니다.'],
+    ['REQ-001','이체 버튼 → 간편 인증. 시나리오에서 실패를 고르면 실패 뒤 흐름을 볼 수 있습니다.'],
+    ['REQ-001','실패해도 받는 분·금액·메모가 유지되고, 같은 화면에서 같은 수준 이상의 다른 인증으로 이어갑니다.'],
+    ['REQ-002','실패 이유(생체 불일치·시간 초과·세션 만료)를 쉬운 말로 구분합니다. 5년 넘은 단말이면 간편 화면을 안내합니다.']],
+    asis:[['현재','인증이 실패하면 "처음부터 다시" — 인증 단계 손실 11%p(D1), 리뷰 "인증이 자꾸 풀린다" 28%(D6).']]},
+  processing:{step:3,tobe:[['','송금 처리 중']],asis:[['','송금 처리 중']]},
+  result:{step:3,tobe:[
+    ['REQ-005','완료·처리 중·실패를 분명히 구분합니다. "돈이 나갔는지 모르겠다"(D6 14%, 고객센터) 문의를 줄입니다.'],
+    ['REQ-005','입금 시각, 출금 후 잔액, 공유하기를 보여줍니다. 실패하면 이유와 "출금되지 않았음", 다시 보내기를 안내합니다.'],
+    ['','처리 중일 때 "같은 송금을 다시 하지 마세요"로 중복 송금을 막습니다.']],
+    asis:[['현재','완료가 아니면 "결과를 확인할 수 없습니다"만 표시합니다.']]},
+};
+function renderPanel(){
+  const n=NOTES[S.screen];
+  document.querySelectorAll('#steps div').forEach(d=>d.classList.toggle('on',+d.dataset.s===n.step));
+  const list = tobe()?n.tobe:n.asis;
+  document.getElementById('notes').innerHTML = list.map(([t,s])=>`<li class="${tobe()?'':'asis'}">${t?`<span class="tag" style="${tobe()&&!t.startsWith('REQ')?'background:#EEF0F2;color:#4E5560':''}${tobe()?'':'background:#EEF0F2;color:#4E5560'}">${t}</span>`:''}${s}</li>`).join('');
+}
+document.getElementById('modeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.mode=b.dataset.mode; document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b)); render();
+});
+document.querySelectorAll('.seg[data-key]').forEach(seg=>seg.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.scen[seg.dataset.key]=b.dataset.v; seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  if(S.screen==='result') render();
+}));
+document.getElementById('hlChk').addEventListener('change',e=>document.body.classList.toggle('hl',e.target.checked));
+document.getElementById('resetBtn').addEventListener('click',reset);
+const panel=document.getElementById('panel'), dimP=document.getElementById('dimPanel');
+document.getElementById('fab').addEventListener('click',()=>{panel.classList.add('open');dimP.classList.add('open')});
+dimP.addEventListener('click',()=>{panel.classList.remove('open');dimP.classList.remove('open')});
+render();
 </script>
 </body>
 </html>
